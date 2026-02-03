@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Daily Writing – Life Diary (All Features)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0f172a;--card:#020617;--text:#e5e7eb;--accent:#38bdf8
+    }
+    body.light{
+      --bg:#f8fafc;--card:#ffffff;--text:#020617;--accent:#2563eb
+    }
+    body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text)}
+    header{padding:16px;text-align:center;font-size:22px;font-weight:700;background:var(--card)}
+    .container{max-width:1200px;margin:auto;padding:20px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+    .card{background:var(--card);padding:20px;border-radius:16px}
+    input,textarea,select,button{width:100%;padding:12px;border-radius:12px;border:none;margin:6px 0;font-size:15px}
+    textarea{min-height:220px}
+    button{background:var(--accent);font-weight:600;cursor:pointer}
+    .secondary{background:#334155;color:white}
+    .danger{background:#dc2626;color:white}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .story{padding:14px;border-radius:12px;margin-bottom:12px;border-left:6px solid var(--accent)}
+    .story small{opacity:.7}
+    @media(max-width:900px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<header>📖 Daily Writing – Life Diary Pro</header>
+
+<div class="container">
+
+  <!-- WRITER -->
+  <div class="card">
+    <h3>✍️ Write Your Story</h3>
+    <input id="date" type="date" />
+    <input id="title" placeholder="Story title" />
+
+    <div class="row">
+      <select id="font">
+        <option value="system-ui">System</option>
+        <option value="serif">Serif</option>
+        <option value="monospace">Monospace</option>
+        <option value="cursive">Cursive</option>
+        <option value="fantasy">Fantasy</option>
+      </select>
+      <input id="textColor" type="color" value="#e5e7eb" />
+      <select id="fontSize">
+        <option value="14">Small</option>
+        <option value="16" selected>Normal</option>
+        <option value="20">Large</option>
+        <option value="24">Extra Large</option>
+      </select>
+    </div>
+
+    <textarea id="content" placeholder="Write your life story here..."></textarea>
+
+    <div class="row">
+      <button onclick="saveStory()">💾 Save</button>
+      <button class="secondary" onclick="clearEditor()">Clear</button>
+      <button class="secondary" onclick="toggleTheme()">🌙 / ☀️</button>
+    </div>
+  </div>
+
+  <!-- STORIES -->
+  <div class="card">
+    <h3>📚 Saved Stories</h3>
+    <input id="search" placeholder="🔍 Search stories" oninput="renderStories()" />
+    <div id="stories"></div>
+  </div>
+
+</div>
+
+<script>
+  const titleInput=title.value,contentInput=content,fontInput=font,colorInput=textColor,sizeInput=fontSize,dateInput=date,storiesBox=stories;
+  let editId=null;
+
+  function getStories(){return JSON.parse(localStorage.getItem('stories')||'[]')}
+  function saveStories(s){localStorage.setItem('stories',JSON.stringify(s))}
+
+  function saveStory(){
+    if(!title.value||!content.value)return alert('Write title and story');
+    let s=getStories();
+    const data={id:editId||Date.now(),date:date.value||new Date().toLocaleDateString(),title:title.value,content:content.value,font:font.value,color:textColor.value,size:fontSize.value,time:new Date().toLocaleString()};
+    s=editId?s.map(x=>x.id===editId?data:x):[data,...s];
+    saveStories(s);clearEditor();renderStories();
+  }
+
+  function clearEditor(){title.value='';content.value='';editId=null}
+
+  function editStory(id){const s=getStories().find(x=>x.id===id);title.value=s.title;content.value=s.content;font.value=s.font;textColor.value=s.color;fontSize.value=s.size;date.value=s.date;editId=id}
+
+  function deleteStory(id){saveStories(getStories().filter(s=>s.id!==id));renderStories()}
+
+  function exportPDF(s){const{jsPDF}=window.jspdf;const pdf=new jsPDF();pdf.text(s.title,10,15);pdf.text(s.content,10,30);pdf.save(s.title+'.pdf')}
+
+  function renderStories(){
+    const q=search.value.toLowerCase();storiesBox.innerHTML='';
+    getStories().filter(s=>s.title.toLowerCase().includes(q)||s.content.toLowerCase().includes(q)).forEach(s=>{
+      const d=document.createElement('div');d.className='story';
+      d.style.fontFamily=s.font;d.style.color=s.color;d.style.fontSize=s.size+'px';
+      d.innerHTML=`<h4>${s.title}</h4><small>${s.date} • ${s.time}</small><p>${s.content}</p>
+      <div class='row'>
+        <button onclick='editStory(${s.id})'>Edit</button>
+        <button class='secondary' onclick='exportPDF(${JSON.stringify(s)})'>PDF</button>
+        <button class='danger' onclick='deleteStory(${s.id})'>Delete</button>
+      </div>`;
+      storiesBox.appendChild(d);
+    })
+  }
+
+  function toggleTheme(){document.body.classList.toggle('light')}
+
+  renderStories();
+</script>
+
+</body>
+</html>
+
+<!--
+✅ ALL OPTIONS ADDED
+- Date-based diary
+- Font family
+- Text color
+- Font size
+- Edit story
+- Delete story
+- Search
+- PDF export
+- Dark/Light mode
+- GitHub Pages friendly
+-->
